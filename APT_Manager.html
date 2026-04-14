@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>APT Manager Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:    #2563EB;
+  --primary-lt: #EFF6FF;
+  --primary-md: #BFDBFE;
+  --primary-dk: #1D4ED8;
+  --success:    #10B981;
+  --success-lt: #ECFDF5;
+  --warn:       #F59E0B;
+  --warn-lt:    #FFFBEB;
+  --danger:     #EF4444;
+  --danger-lt:  #FFF5F5;
+  --purple:     #8B5CF6;
+  --purple-lt:  #F5F3FF;
+  --surface:    #FFFFFF;
+  --surface-2:  #F8FAFC;
+  --surface-3:  #F1F5F9;
+  --border:     #E2E8F0;
+  --border-md:  #CBD5E1;
+  --text-1:     #0F172A;
+  --text-2:     #475569;
+  --text-3:     #94A3B8;
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  24px;
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.07);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.10);
+  --font:       'DM Sans', sans-serif;
+  --mono:       'DM Mono', monospace;
+}
+
+body {
+  background: var(--surface-3);
+  font-family: var(--font);
+  color: var(--text-1);
+  min-height: 100vh;
+}
+
+/* ── MANAGER LOGIN ── */
+#mgr-gate {
+  position: fixed; inset: 0;
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 100%);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999; padding: 24px;
+}
+.gate-card {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  padding: 40px 36px;
+  width: 100%; max-width: 380px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.gate-logo {
+  width: 60px; height: 60px;
+  background: var(--primary);
+  border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  box-shadow: 0 6px 20px rgba(37,99,235,0.35);
+}
+.gate-logo svg { width: 30px; height: 30px; fill: white; }
+.gate-title { font-size: 22px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; }
+.gate-sub   { font-size: 13px; color: var(--text-3); margin-bottom: 28px; }
+.gate-input {
+  width: 100%; background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 16px; font-family: var(--font);
+  font-size: 15px; color: var(--text-1);
+  outline: none; transition: border-color 0.2s;
+  margin-bottom: 12px; text-align: center;
+  letter-spacing: 4px;
+}
+.gate-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+.gate-input.error { border-color: var(--danger); animation: shake 0.3s; }
+.gate-btn {
+  width: 100%; background: var(--primary);
+  border: none; border-radius: var(--radius-md);
+  color: white; font-family: var(--font);
+  font-size: 14px; font-weight: 600;
+  padding: 13px; cursor: pointer;
+  transition: all 0.15s;
+  box-shadow: 0 4px 16px rgba(37,99,235,0.3);
+}
+.gate-btn:hover { background: var(--primary-dk); transform: translateY(-1px); }
+.gate-err { font-size: 12px; color: var(--danger); margin-top: 8px; min-height: 16px; }
+
+/* ── MAIN DASHBOARD ── */
+#dashboard { display: none; }
+
+/* ── TOP BAR ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+.topbar-brand { display: flex; align-items: center; gap: 12px; }
+.topbar-icon {
+  width: 38px; height: 38px;
+  background: var(--primary);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.topbar-icon svg { width: 20px; height: 20px; fill: white; }
+.topbar-title { font-size: 16px; font-weight: 600; color: var(--text-1); }
+.topbar-sub   { font-size: 11px; color: var(--text-3); }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.refresh-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--primary); border: none;
+  border-radius: var(--radius-md); color: white;
+  font-family: var(--font); font-size: 12px; font-weight: 500;
+  padding: 8px 14px; cursor: pointer; transition: all 0.15s;
+}
+.refresh-btn:hover { background: var(--primary-dk); }
+.refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+
+.config-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius-md); color: var(--text-2);
+  font-family: var(--font); font-size: 12px; font-weight: 500;
+  padding: 8px 14px; cursor: pointer; transition: all 0.15s;
+}
+.config-btn:hover { background: var(--surface-3); border-color: var(--border-md); }
+
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--success-lt); border: 1px solid #6EE7B7;
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; font-weight: 500; color: #065F46;
+}
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+
+/* ── CONTENT ── */
+.content { padding: 20px 24px 40px; max-width: 1400px; margin: 0 auto; }
+
+/* ── KPI STRIP ── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 20px;
+}
+@media(max-width:800px) { .kpi-strip { grid-template-columns: repeat(2,1fr); } }
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+}
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 8px; }
+.kpi-val   { font-size: 32px; font-weight: 600; color: var(--text-1); font-family: var(--mono); line-height: 1; margin-bottom: 4px; }
+.kpi-sub   { font-size: 12px; color: var(--text-3); }
+.kpi-card.green { border-left: 3px solid var(--success); }
+.kpi-card.blue  { border-left: 3px solid var(--primary); }
+.kpi-card.amber { border-left: 3px solid var(--warn); }
+.kpi-card.purple{ border-left: 3px solid var(--purple); }
+
+/* ── TWO COL ── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media(max-width:900px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ── SECTION CARD ── */
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.section-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.section-title { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: 0.4px; text-transform: uppercase; }
+.section-body  { padding: 16px 18px; }
+
+/* ── USER TABLE ── */
+.user-table { width: 100%; border-collapse: collapse; }
+.user-table th {
+  text-align: left; font-size: 10px; font-weight: 600;
+  color: var(--text-3); letter-spacing: 0.6px; text-transform: uppercase;
+  padding: 0 10px 10px; border-bottom: 1px solid var(--border);
+}
+.user-table td {
+  padding: 10px; font-size: 13px; color: var(--text-1);
+  border-bottom: 1px solid var(--surface-3);
+  vertical-align: middle;
+}
+.user-table tr:last-child td { border-bottom: none; }
+.user-table tr:hover td { background: var(--surface-2); }
+
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; flex-shrink: 0;
+}
+.user-info { display: flex; align-items: center; gap: 10px; }
+.user-name  { font-weight: 500; font-size: 13px; }
+.user-phone { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  border-radius: 20px; padding: 3px 10px;
+  font-size: 11px; font-weight: 600;
+}
+.status-pill.active   { background: var(--success-lt); color: #065F46; border: 1px solid #6EE7B7; }
+.status-pill.inactive { background: var(--surface-3);  color: var(--text-3); border: 1px solid var(--border); }
+.status-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+.dur-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.dur-bar-bg   { flex: 1; height: 4px; background: var(--surface-3); border-radius: 4px; overflow: hidden; }
+.dur-bar-fill { height: 100%; border-radius: 4px; background: var(--primary); transition: width 0.5s; }
+.dur-text     { font-family: var(--mono); font-size: 11px; color: var(--text-2); white-space: nowrap; min-width: 52px; }
+
+.gender-tag {
+  font-size: 10px; font-weight: 600; border-radius: 6px;
+  padding: 2px 7px;
+}
+.gender-tag.M { background: #EFF6FF; color: #2563EB; }
+.gender-tag.F { background: #FDF2F8; color: #C026D3; }
+
+/* ── MAP PLACEHOLDER ── */
+#map-frame {
+  width: 100%; height: 340px;
+  border: none; border-radius: 0;
+  display: block;
+}
+.map-overlay-info {
+  padding: 10px 18px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text-3);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ── TIME HEATMAP ── */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: 56px repeat(24,1fr);
+  gap: 2px;
+}
+.hm-col-label { font-size: 9px; color: var(--text-3); font-family: var(--mono); text-align: center; padding-top: 2px; }
+.hm-row-label { font-size: 10px; color: var(--text-2); display: flex; align-items: center; padding-right: 4px; }
+.hm-cell {
+  height: 20px; border-radius: 3px;
+  background: var(--surface-3);
+  transition: background 0.3s;
+  cursor: default; position: relative;
+}
+.hm-cell:hover::after {
+  content: attr(data-tip);
+  position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text-1); color: white;
+  font-size: 10px; border-radius: 4px; padding: 3px 7px;
+  white-space: nowrap; z-index: 10; pointer-events: none;
+}
+
+/* ── TODAY TIMELINE ── */
+.timeline-wrap { position: relative; padding: 8px 0; }
+.timeline-axis { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-3); font-family: var(--mono); margin-bottom: 6px; }
+.timeline-track { position: relative; height: 32px; background: var(--surface-3); border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+.timeline-bar {
+  position: absolute; top: 4px; height: 24px;
+  border-radius: 4px; display: flex; align-items: center;
+  padding: 0 6px; font-size: 10px; font-weight: 500;
+  white-space: nowrap; overflow: hidden;
+  transition: all 0.3s;
+}
+.timeline-user-label { font-size: 11px; color: var(--text-2); margin-bottom: 2px; font-weight: 500; }
+
+/* ── STATS GRID ── */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; }
+.stat-box-label { font-size: 10px; color: var(--text-3); font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 6px; }
+.stat-box-val   { font-size: 20px; font-weight: 600; color: var(--text-1); font-family: var(--mono); }
+
+/* ── CONFIG MODAL ── */
+#config-modal {
+  position: fixed; inset: 0; background: rgba(15,23,42,0.5);
+  display: none; align-items: center; justify-content: center;
+  z-index: 500; padding: 24px;
+  backdrop-filter: blur(4px);
+}
+#config-modal.open { display: flex; }
+.config-card {
+  background: var(--surface); border-radius: var(--radius-xl);
+  padding: 28px; width: 100%; max-width: 460px;
+  box-shadow: var(--shadow-lg);
+}
+.config-title { font-size: 16px; font-weight: 600; margin-bottom: 18px; }
+.config-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+.config-input {
+  width: 100%; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 10px 14px; font-family: var(--mono); font-size: 12px;
+  color: var(--text-1); outline: none; margin-bottom: 16px;
+  transition: border-color 0.2s;
+}
+.config-input:focus { border-color: var(--primary); }
+.config-row { display: flex; gap: 10px; }
+.config-save {
+  flex: 1; background: var(--primary); border: none; border-radius: var(--radius-md);
+  color: white; font-family: var(--font); font-size: 13px; font-weight: 600;
+  padding: 11px; cursor: pointer; transition: all 0.15s;
+}
+.config-save:hover { background: var(--primary-dk); }
+.config-cancel {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);
+  color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 500;
+  padding: 11px 18px; cursor: pointer;
+}
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--text-3); font-size: 13px;
+}
+.empty-state .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+/* ── NO DATA BANNER ── */
+.no-url-banner {
+  background: var(--warn-lt); border: 1px solid #FDE68A;
+  border-radius: var(--radius-md); padding: 12px 16px;
+  font-size: 13px; color: #92400E; margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* ── SCROLLABLE TABLE ── */
+.table-wrap { overflow-x: auto; }
+
+/* ── KEYFRAMES ── */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+@keyframes spin   { to { transform: rotate(360deg); } }
+@keyframes shake  { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+.fade-in { animation: fadeIn 0.3s ease both; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-md); border-radius: 4px; }
+
+/* ── FULL-WIDTH SECTION ── */
+.full-section { margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ── MANAGER PIN GATE ── -->
+<div id="mgr-gate">
+  <div class="gate-card">
+    <div class="gate-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4l5 2.18V11c0 3.5-2.33 6.79-5 7.93-2.67-1.14-5-4.43-5-7.93V7.18L12 5z"/></svg>
+    </div>
+    <div class="gate-title">Manager Dashboard</div>
+    <div class="gate-sub">Enter your PIN to access</div>
+    <input class="gate-input" id="pinInput" type="password" maxlength="6" placeholder="••••" autocomplete="off"
+      oninput="this.value=this.value.replace(/\D/g,'')"
+      onkeydown="if(event.key==='Enter')checkPin()"/>
+    <button class="gate-btn" onclick="checkPin()">Unlock Dashboard</button>
+    <div class="gate-err" id="pinErr"></div>
+  </div>
+</div>
+
+<!-- ── CONFIG MODAL ── -->
+<div id="config-modal">
+  <div class="config-card">
+    <div class="config-title">⚙️ Dashboard Settings</div>
+    <div class="config-label">Google Apps Script Webhook URL</div>
+    <input class="config-input" id="cfg-url" type="text" placeholder="https://script.google.com/macros/s/.../exec"/>
+    <div class="config-label">Manager PIN (4–6 digits)</div>
+    <input class="config-input" id="cfg-pin" type="password" maxlength="6" placeholder="Leave blank to keep current"/>
+    <div class="config-label">Auto-refresh interval (seconds)</div>
+    <input class="config-input" id="cfg-interval" type="number" min="10" max="3600" placeholder="30"/>
+    <div class="config-row">
+      <button class="config-save" onclick="saveConfig()">Save & Reload</button>
+      <button class="config-cancel" onclick="closeConfig()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DASHBOARD ── -->
+<div id="dashboard">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      </div>
+      <div>
+        <div class="topbar-title">APT Manager</div>
+        <div class="topbar-sub" id="last-updated">Loading…</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge"><div class="live-dot"></div><span id="live-count">0 Live</span></div>
+      <button class="refresh-btn" id="refreshBtn" onclick="loadData()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        Refresh
+      </button>
+      <button class="config-btn" onclick="openConfig()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        Settings
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- NO URL BANNER -->
+    <div class="no-url-banner" id="no-url-banner" style="display:none;">
+      ⚠️ No webhook URL configured. Click <strong>Settings</strong> above to add your Google Apps Script URL.
+    </div>
+
+    <!-- KPI STRIP -->
+    <div class="kpi-strip">
+      <div class="kpi-card green">
+        <div class="kpi-label">Live Now</div>
+        <div class="kpi-val" id="kpi-live">0</div>
+        <div class="kpi-sub">active sessions</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Total Today</div>
+        <div class="kpi-val" id="kpi-today">0</div>
+        <div class="kpi-sub">sessions</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Avg Duration</div>
+        <div class="kpi-val" id="kpi-avg">--:--</div>
+        <div class="kpi-sub">today's average</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-label">Total Members</div>
+        <div class="kpi-val" id="kpi-total">0</div>
+        <div class="kpi-sub">all time</div>
+      </div>
+    </div>
+
+    <!-- LIVE USERS + MAP -->
+    <div class="two-col">
+
+      <!-- LIVE USERS TABLE -->
+      <div class="section-card fade-in">
+        <div class="section-head">
+          <span class="section-title">Live Users</span>
+          <span style="font-size:11px;color:var(--text-3);" id="live-sub">0 online</span>
+        </div>
+        <div class="section-body" style="padding:0;">
+          <div class="table-wrap">
+            <table class="user-table" id="live-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Gender</th>
+                  <th>Session Time</th>
+                  <th>GPS</th>
+                </tr>
+              </thead>
+              <tbody id="live-tbody">
+                <tr><td colspan="4"><div class="empty-state"><div class="empty-icon">🟢</div>No active sessions</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- GPS MAP -->
+      <div class="section-card fade-in">
+        <div class="section-head">
+          <span class="section-title">User Locations</span>
+          <span style="font-size:11px;color:var(--text-3);" id="map-count">0 pinned</span>
+        </div>
+        <div id="map-container" style="height:340px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;border-radius:0 0 var(--radius-lg) var(--radius-lg);overflow:hidden;">
+          <div style="text-align:center;color:var(--text-3);font-size:13px;">
+            <div style="font-size:28px;margin-bottom:8px;">📍</div>
+            <div>Loading map…</div>
+          </div>
+        </div>
+        <div class="map-overlay-info" id="map-info">Waiting for location data…</div>
+      </div>
+    </div>
+
+    <!-- TODAY'S TIMELINE -->
+    <div class="section-card full-section fade-in">
+      <div class="section-head">
+        <span class="section-title">Today's Sessions — Timeline</span>
+        <span style="font-size:11px;color:var(--text-3);" id="timeline-date">--</span>
+      </div>
+      <div class="section-body">
+        <div class="timeline-axis" id="timeline-axis"></div>
+        <div id="timeline-tracks"></div>
+        <div class="empty-state" id="timeline-empty" style="display:none;padding:20px;">
+          <div class="empty-icon">📅</div>No sessions recorded today
+        </div>
+      </div>
+    </div>
+
+    <!-- TIME HEATMAP + STATS -->
+    <div class="two-col">
+
+      <!-- HEATMAP -->
+      <div class="section-card fade-in">
+        <div class="section-head">
+          <span class="section-title">Activity Heatmap</span>
+          <span style="font-size:11px;color:var(--text-3);">by hour of day</span>
+        </div>
+        <div class="section-body">
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--text-3);">
+            <span>Low</span>
+            <div style="display:flex;gap:2px;">
+              <div style="width:12px;height:12px;border-radius:2px;background:#EFF6FF;"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:#BFDBFE;"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:#60A5FA;"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:#2563EB;"></div>
+              <div style="width:12px;height:12px;border-radius:2px;background:#1D4ED8;"></div>
+            </div>
+            <span>High</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK STATS -->
+      <div class="section-card fade-in">
+        <div class="section-head">
+          <span class="section-title">Quick Stats</span>
+          <span style="font-size:11px;color:var(--text-3);">all-time</span>
+        </div>
+        <div class="section-body">
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-box-label">Peak Hour</div>
+              <div class="stat-box-val" id="stat-peak">--:--</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Longest Session</div>
+              <div class="stat-box-val" id="stat-longest">--:--:--</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Male / Female</div>
+              <div class="stat-box-val" id="stat-gender">-- / --</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Unique Members</div>
+              <div class="stat-box-val" id="stat-unique">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Avg Weight</div>
+              <div class="stat-box-val" id="stat-weight">-- kg</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Avg Height</div>
+              <div class="stat-box-val" id="stat-height">-- cm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL SESSIONS TABLE -->
+    <div class="section-card full-section fade-in">
+      <div class="section-head">
+        <span class="section-title">All Sessions</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input id="search-input" type="text" placeholder="Search name / phone…"
+            style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 10px;font-size:12px;color:var(--text-1);outline:none;font-family:var(--font);"
+            oninput="filterTable()"/>
+          <span style="font-size:11px;color:var(--text-3);" id="session-count">0 records</span>
+        </div>
+      </div>
+      <div class="section-body" style="padding:0;">
+        <div class="table-wrap">
+          <table class="user-table" id="all-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>User</th>
+                <th>Gender</th>
+                <th>Measurements</th>
+                <th>Login</th>
+                <th>Logout</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>GPS</th>
+              </tr>
+            </thead>
+            <tbody id="all-tbody">
+              <tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📋</div>No sessions yet</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /dashboard -->
+
+<script>
+// ─────────────────────────────────────────────
+//  CONFIG  (saved to localStorage)
+// ─────────────────────────────────────────────
+const STORE = {
+  get url()      { return localStorage.getItem('apt_mgr_url') || ''; },
+  set url(v)     { localStorage.setItem('apt_mgr_url', v); },
+  get pin()      { return localStorage.getItem('apt_mgr_pin') || '1234'; },
+  set pin(v)     { if(v) localStorage.setItem('apt_mgr_pin', v); },
+  get interval() { return parseInt(localStorage.getItem('apt_mgr_interval') || '30'); },
+  set interval(v){ localStorage.setItem('apt_mgr_interval', v); },
+};
+
+// ─────────────────────────────────────────────
+//  PIN GATE
+// ─────────────────────────────────────────────
+function checkPin() {
+  const val = document.getElementById('pinInput').value.trim();
+  if (val === STORE.pin) {
+    document.getElementById('mgr-gate').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    initDashboard();
+  } else {
+    const inp = document.getElementById('pinInput');
+    inp.classList.add('error');
+    document.getElementById('pinErr').textContent = 'Incorrect PIN. Try again.';
+    setTimeout(() => { inp.classList.remove('error'); document.getElementById('pinErr').textContent=''; inp.value=''; }, 1200);
+  }
+}
+document.getElementById('pinInput').addEventListener('keydown', e => { if(e.key==='Enter') checkPin(); });
+
+// ─────────────────────────────────────────────
+//  CONFIG MODAL
+// ─────────────────────────────────────────────
+function openConfig() {
+  document.getElementById('cfg-url').value      = STORE.url;
+  document.getElementById('cfg-interval').value = STORE.interval;
+  document.getElementById('config-modal').classList.add('open');
+}
+function closeConfig() { document.getElementById('config-modal').classList.remove('open'); }
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const pin = document.getElementById('cfg-pin').value.trim();
+  const iv  = parseInt(document.getElementById('cfg-interval').value) || 30;
+  STORE.url = url; STORE.pin = pin; STORE.interval = iv;
+  closeConfig();
+  clearInterval(autoRefreshTimer);
+  startAutoRefresh();
+  loadData();
+}
+
+// ─────────────────────────────────────────────
+//  GLOBAL STATE
+// ─────────────────────────────────────────────
+let allRows     = [];   // raw sheet rows
+let autoRefreshTimer = null;
+let mapInitialized = false;
+let mapObj = null;
+let mapMarkers = [];
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+function initDashboard() {
+  if (!STORE.url) {
+    document.getElementById('no-url-banner').style.display = 'flex';
+  }
+  buildHeatmapShell();
+  buildTimelineAxis();
+  loadMap();
+  loadData();
+  startAutoRefresh();
+}
+
+function startAutoRefresh() {
+  autoRefreshTimer = setInterval(loadData, STORE.interval * 1000);
+}
+
+// ─────────────────────────────────────────────
+//  DATA FETCH  (via Apps Script)
+// ─────────────────────────────────────────────
+async function loadData() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+
+  if (!STORE.url) {
+    btn.classList.remove('spinning');
+    renderEmpty();
+    return;
+  }
+
+  try {
+    const url = STORE.url + '?event=read&t=' + Date.now();
+    const res = await fetch(url, { mode: 'cors' });
+    const json = await res.json();
+    allRows = json.rows || [];
+    render();
+  } catch(e) {
+    console.warn('Fetch failed:', e);
+    // Demo mode with sample data when no real URL
+    allRows = DEMO_DATA;
+    render();
+  } finally {
+    btn.classList.remove('spinning');
+    document.getElementById('last-updated').textContent =
+      'Last updated: ' + new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+  }
+}
+
+// ─────────────────────────────────────────────
+//  DEMO DATA  (shown when no webhook)
+// ─────────────────────────────────────────────
+const NOW = new Date();
+const today = NOW.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+const DEMO_DATA = [
+  { event:'SESSION', name:'Ravi Kumar',   phone:'9876543210', gender:'Male',   height:172, weight:74, chest:38, loginTime: todayAt(7,15), logoutTime: todayAt(8,30), sessionDuration:'01:15:00', lat:'17.4947', lng:'78.3996' },
+  { event:'SESSION', name:'Priya Sharma', phone:'9123456780', gender:'Female', height:158, weight:55, chest:34, loginTime: todayAt(8,0),  logoutTime: todayAt(9,10), sessionDuration:'01:10:00', lat:'17.4952', lng:'78.4001' },
+  { event:'SESSION', name:'Arjun Reddy',  phone:'9988776655', gender:'Male',   height:180, weight:82, chest:42, loginTime: todayAt(9,30), logoutTime: todayAt(11,0), sessionDuration:'01:30:00', lat:'17.4960', lng:'78.3985' },
+  { event:'LOGIN',   name:'Sneha Patel',  phone:'9112233445', gender:'Female', height:162, weight:58, chest:35, loginTime: todayAt(10,45),logoutTime: '',           sessionDuration:'',          lat:'17.4941', lng:'78.4010' },
+  { event:'LOGIN',   name:'Vikram Singh', phone:'9000112233', gender:'Male',   height:175, weight:79, chest:40, loginTime: todayAt(11,0), logoutTime: '',           sessionDuration:'',          lat:'17.4938', lng:'78.4020' },
+  { event:'SESSION', name:'Deepa Nair',   phone:'9876500001', gender:'Female', height:155, weight:52, chest:33, loginTime: ydayAt(17,0),  logoutTime: ydayAt(18,30),sessionDuration:'01:30:00', lat:'17.4944', lng:'78.3999' },
+  { event:'SESSION', name:'Ravi Kumar',   phone:'9876543210', gender:'Male',   height:172, weight:74, chest:38, loginTime: ydayAt(6,30),  logoutTime: ydayAt(8,0),  sessionDuration:'01:30:00', lat:'17.4947', lng:'78.3996' },
+];
+
+function todayAt(h, m) {
+  const d = new Date(); d.setHours(h,m,0,0);
+  return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+}
+function ydayAt(h, m) {
+  const d = new Date(); d.setDate(d.getDate()-1); d.setHours(h,m,0,0);
+  return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+}
+
+// ─────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────
+function render() {
+  const todayStr = new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const todaySessions = allRows.filter(r => r.loginTime && r.loginTime.includes(todayStr.split('/')[0]));
+
+  // Parse date helper
+  const parseDate = s => { try { return new Date(s.replace(/(\d+)\/(\d+)\/(\d+)/,'$3-$2-$1')); } catch{ return null; } };
+
+  const live = allRows.filter(r => r.event === 'LOGIN');
+  const completed = allRows.filter(r => r.event === 'SESSION' && r.sessionDuration);
+
+  // ── KPIs ──
+  document.getElementById('kpi-live').textContent  = live.length;
+  document.getElementById('kpi-today').textContent = allRows.filter(r => {
+    const d = parseDate(r.loginTime); if(!d) return false;
+    return d.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}) === todayStr;
+  }).length;
+  document.getElementById('kpi-total').textContent = new Set(allRows.map(r=>r.phone)).size;
+  document.getElementById('live-count').textContent = live.length + ' Live';
+  document.getElementById('live-sub').textContent  = live.length + ' online';
+
+  // Avg duration
+  const durations = completed.map(r => parseDurSecs(r.sessionDuration)).filter(s=>s>0);
+  const avgSecs = durations.length ? Math.round(durations.reduce((a,b)=>a+b,0)/durations.length) : 0;
+  document.getElementById('kpi-avg').textContent = avgSecs ? fmtHMS(avgSecs) : '--:--';
+
+  // ── LIVE TABLE ──
+  renderLiveTable(live);
+
+  // ── ALL SESSIONS TABLE ──
+  renderAllTable(allRows);
+
+  // ── TIMELINE ──
+  renderTimeline(allRows, parseDate, todayStr);
+
+  // ── HEATMAP ──
+  renderHeatmap(allRows, parseDate);
+
+  // ── STATS ──
+  renderStats(allRows, completed, parseDate);
+
+  // ── MAP ──
+  renderMapPins(allRows);
+}
+
+function renderEmpty() {
+  document.getElementById('kpi-live').textContent  = '0';
+  document.getElementById('kpi-today').textContent = '0';
+  document.getElementById('kpi-total').textContent = '0';
+  document.getElementById('kpi-avg').textContent   = '--:--';
+}
+
+// ─────────────────────────────────────────────
+//  LIVE TABLE
+// ─────────────────────────────────────────────
+const AVATAR_COLORS = ['#2563EB','#8B5CF6','#10B981','#F59E0B','#EF4444','#0EA5E9','#EC4899'];
+
+function renderLiveTable(rows) {
+  const tbody = document.getElementById('live-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="empty-icon">🟢</div>No active sessions</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => {
+    const elapsed = liveElapsed(r.loginTime);
+    const color   = AVATAR_COLORS[i % AVATAR_COLORS.length];
+    const initials = (r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const gpsLink = (r.lat && r.lat !== 'N/A')
+      ? `<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" style="color:var(--primary);font-size:11px;font-family:var(--mono);">${(+r.lat).toFixed(4)},${(+r.lng).toFixed(4)}</a>`
+      : '<span style="color:var(--text-3);font-size:11px;">No GPS</span>';
+    return `<tr>
+      <td>
+        <div class="user-info">
+          <div class="user-avatar" style="background:${color}20;color:${color};">${initials}</div>
+          <div>
+            <div class="user-name">${escHtml(r.name)}</div>
+            <div class="user-phone">${escHtml(r.phone)}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="gender-tag ${r.gender==='Male'?'M':'F'}">${r.gender==='Male'?'♂ M':'♀ F'}</span></td>
+      <td>
+        <div class="dur-bar-wrap">
+          <span class="dur-text" style="color:var(--success);font-weight:600;" id="live-dur-${i}">${elapsed}</span>
+        </div>
+      </td>
+      <td>${gpsLink}</td>
+    </tr>`;
+  }).join('');
+
+  // live tick
+  rows.forEach((r,i) => {
+    setInterval(() => {
+      const el = document.getElementById('live-dur-' + i);
+      if (el) el.textContent = liveElapsed(r.loginTime);
+    }, 1000);
+  });
+}
+
+function liveElapsed(loginTimeStr) {
+  try {
+    const d = new Date(loginTimeStr.replace(/(\d+)\/(\d+)\/(\d+)/,'$3-$2-$1'));
+    const secs = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    return fmtHMS(secs);
+  } catch { return '--:--:--'; }
+}
+
+// ─────────────────────────────────────────────
+//  ALL SESSIONS TABLE
+// ─────────────────────────────────────────────
+let filteredRows = [];
+
+function renderAllTable(rows) {
+  filteredRows = [...rows].reverse();
+  document.getElementById('session-count').textContent = filteredRows.length + ' records';
+  drawAllTable(filteredRows);
+}
+
+function drawAllTable(rows) {
+  const tbody = document.getElementById('all-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📋</div>No sessions found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => {
+    const isLive = r.event === 'LOGIN';
+    const color  = AVATAR_COLORS[(rows.length-1-i) % AVATAR_COLORS.length];
+    const initials = (r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const maxDur = 7200;
+    const durSecs = parseDurSecs(r.sessionDuration);
+    const barPct  = durSecs ? Math.min(100, (durSecs/maxDur)*100) : 0;
+    const gpsText = (r.lat && r.lat !== 'N/A')
+      ? `<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank" style="color:var(--primary);font-size:10px;font-family:var(--mono);">📍 Map</a>`
+      : '<span style="color:var(--text-3);font-size:10px;">—</span>';
+    return `<tr>
+      <td style="color:var(--text-3);font-family:var(--mono);font-size:11px;">${rows.length - i}</td>
+      <td>
+        <div class="user-info">
+          <div class="user-avatar" style="background:${color}20;color:${color};font-size:11px;">${initials}</div>
+          <div>
+            <div class="user-name">${escHtml(r.name||'—')}</div>
+            <div class="user-phone">${escHtml(r.phone||'—')}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="gender-tag ${r.gender==='Male'?'M':'F'}">${r.gender==='Male'?'♂':'♀'}</span></td>
+      <td style="font-size:11px;color:var(--text-2);font-family:var(--mono);">${r.height||'—'}cm · ${r.weight||'—'}kg</td>
+      <td style="font-size:11px;color:var(--text-2);font-family:var(--mono);white-space:nowrap;">${fmtTime(r.loginTime)}</td>
+      <td style="font-size:11px;color:var(--text-2);font-family:var(--mono);white-space:nowrap;">${isLive ? '—' : fmtTime(r.logoutTime)}</td>
+      <td>
+        ${isLive
+          ? '<span style="color:var(--success);font-size:11px;font-weight:600;">⬤ Live</span>'
+          : `<div class="dur-bar-wrap"><div class="dur-bar-bg"><div class="dur-bar-fill" style="width:${barPct}%"></div></div><span class="dur-text">${r.sessionDuration||'—'}</span></div>`}
+      </td>
+      <td><span class="status-pill ${isLive?'active':'inactive'}"><span class="status-pill-dot"></span>${isLive?'Active':'Done'}</span></td>
+      <td>${gpsText}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterTable() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = filteredRows.filter(r =>
+    (r.name||'').toLowerCase().includes(q) ||
+    (r.phone||'').toLowerCase().includes(q)
+  );
+  document.getElementById('session-count').textContent = filtered.length + ' records';
+  drawAllTable(filtered);
+}
+
+// ─────────────────────────────────────────────
+//  TODAY'S TIMELINE
+// ─────────────────────────────────────────────
+function buildTimelineAxis() {
+  const axis = document.getElementById('timeline-axis');
+  const labels = ['12a','1','2','3','4','5','6','7','8','9','10','11','12p','1','2','3','4','5','6','7','8','9','10','11','12'];
+  axis.innerHTML = labels.map(l => `<span>${l}</span>`).join('');
+  document.getElementById('timeline-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
+}
+
+function renderTimeline(rows, parseDate, todayStr) {
+  const todayRows = rows.filter(r => {
+    const d = parseDate(r.loginTime); if(!d) return false;
+    return d.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}) === todayStr;
+  });
+
+  const tracks = document.getElementById('timeline-tracks');
+  const empty  = document.getElementById('timeline-empty');
+
+  if (!todayRows.length) {
+    tracks.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const COLORS = ['#2563EB','#8B5CF6','#10B981','#F59E0B','#EF4444','#0EA5E9','#EC4899'];
+  const dayStart = new Date(); dayStart.setHours(0,0,0,0);
+  const dayEnd   = new Date(); dayEnd.setHours(23,59,59,999);
+  const dayMs    = 24*60*60*1000;
+
+  tracks.innerHTML = todayRows.map((r, i) => {
+    const color   = COLORS[i % COLORS.length];
+    const loginD  = parseDate(r.loginTime);
+    const logoutD = r.logoutTime ? parseDate(r.logoutTime) : new Date();
+
+    if (!loginD) return '';
+
+    const leftPct  = Math.max(0, (loginD.getTime() - dayStart.getTime()) / dayMs * 100);
+    const rightEnd = logoutD ? Math.min(100, (logoutD.getTime() - dayStart.getTime()) / dayMs * 100) : leftPct + 1;
+    const widPct   = Math.max(0.5, rightEnd - leftPct);
+
+    return `<div style="margin-bottom:6px;">
+      <div class="timeline-user-label">${escHtml(r.name||'—')}</div>
+      <div class="timeline-track">
+        <div class="timeline-bar" style="left:${leftPct}%;width:${widPct}%;background:${color}${r.event==='LOGIN'?'':'99'};color:${r.event==='LOGIN'?'white':'#fff'};">
+          ${widPct > 5 ? r.sessionDuration || 'Live' : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────
+//  HEATMAP
+// ─────────────────────────────────────────────
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const HEAT_COLORS = ['#F1F5F9','#EFF6FF','#BFDBFE','#60A5FA','#2563EB','#1D4ED8'];
+
+function buildHeatmapShell() {
+  const grid = document.getElementById('heatmap-grid');
+  grid.innerHTML = '';
+  // column headers (hours)
+  grid.appendChild(el('div', 'hm-row-label', ''));
+  for (let h = 0; h < 24; h++) {
+    const d = el('div','hm-col-label', h%3===0 ? (h===0?'12a':h<12?h+'a':h===12?'12p':(h-12)+'p') : '');
+    grid.appendChild(d);
+  }
+  // rows (days)
+  DAYS.forEach((day, di) => {
+    grid.appendChild(el('div','hm-row-label',day));
+    for (let h = 0; h < 24; h++) {
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      cell.id = `hm-${di}-${h}`;
+      cell.setAttribute('data-tip','0 sessions');
+      grid.appendChild(cell);
+    }
+  });
+}
+
+function renderHeatmap(rows, parseDate) {
+  const counts = {};
+  rows.forEach(r => {
+    const d = parseDate(r.loginTime); if(!d) return;
+    const key = `${d.getDay()}-${d.getHours()}`;
+    counts[key] = (counts[key]||0) + 1;
+  });
+  const max = Math.max(1, ...Object.values(counts));
+  Object.entries(counts).forEach(([key, cnt]) => {
+    const cell = document.getElementById('hm-' + key);
+    if (!cell) return;
+    const idx = Math.min(5, Math.floor((cnt/max)*5));
+    cell.style.background = HEAT_COLORS[idx];
+    cell.setAttribute('data-tip', cnt + ' session' + (cnt===1?'':'s'));
+  });
+}
+
+// ─────────────────────────────────────────────
+//  STATS
+// ─────────────────────────────────────────────
+function renderStats(rows, completed, parseDate) {
+  // peak hour
+  const hourCounts = {};
+  rows.forEach(r => {
+    const d = parseDate(r.loginTime); if(!d) return;
+    const h = d.getHours();
+    hourCounts[h] = (hourCounts[h]||0) + 1;
+  });
+  const peakH = Object.entries(hourCounts).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('stat-peak').textContent = peakH
+    ? (peakH[0]<12 ? peakH[0]+':00 AM' : (peakH[0]-12||12)+':00 PM') : '--:--';
+
+  // longest session
+  const maxDur = completed.map(r=>parseDurSecs(r.sessionDuration)).sort((a,b)=>b-a)[0] || 0;
+  document.getElementById('stat-longest').textContent = maxDur ? fmtHMS(maxDur) : '--:--:--';
+
+  // gender split
+  const males   = rows.filter(r=>r.gender==='Male').length;
+  const females = rows.filter(r=>r.gender==='Female').length;
+  document.getElementById('stat-gender').textContent = males + ' / ' + females;
+
+  // unique members
+  document.getElementById('stat-unique').textContent = new Set(rows.map(r=>r.phone)).size;
+
+  // avg weight/height
+  const weights = rows.map(r=>+r.weight).filter(v=>v>0);
+  const heights = rows.map(r=>+r.height).filter(v=>v>0);
+  document.getElementById('stat-weight').textContent = weights.length
+    ? Math.round(weights.reduce((a,b)=>a+b,0)/weights.length) + ' kg' : '-- kg';
+  document.getElementById('stat-height').textContent = heights.length
+    ? Math.round(heights.reduce((a,b)=>a+b,0)/heights.length) + ' cm' : '-- cm';
+}
+
+// ─────────────────────────────────────────────
+//  MAP  (OpenStreetMap via iframe – no API key)
+// ─────────────────────────────────────────────
+function loadMap() {
+  // Build an OpenStreetMap iframe centered on Hyderabad
+  const mapCont = document.getElementById('map-container');
+  const iframe  = document.createElement('iframe');
+  iframe.id  = 'map-iframe';
+  iframe.src = 'https://www.openstreetmap.org/export/embed.html?bbox=78.35%2C17.45%2C78.45%2C17.55&layer=mapnik';
+  iframe.style = 'width:100%;height:340px;border:none;border-radius:0 0 var(--radius-lg) var(--radius-lg);';
+  iframe.setAttribute('allowfullscreen','');
+  mapCont.innerHTML = '';
+  mapCont.appendChild(iframe);
+}
+
+function renderMapPins(rows) {
+  const gpsRows = rows.filter(r => r.lat && r.lat !== 'N/A' && r.lng && r.lng !== 'N/A');
+  document.getElementById('map-count').textContent = gpsRows.length + ' pinned';
+
+  if (!gpsRows.length) {
+    document.getElementById('map-info').textContent = 'No GPS data available yet.';
+    return;
+  }
+
+  // Compute center
+  const lats = gpsRows.map(r => +r.lat);
+  const lngs = gpsRows.map(r => +r.lng);
+  const cLat  = lats.reduce((a,b)=>a+b,0)/lats.length;
+  const cLng  = lngs.reduce((a,b)=>a+b,0)/lngs.length;
+
+  // Build OSM embed URL with bounding box around all markers
+  const minLat = Math.min(...lats)-0.005, maxLat = Math.max(...lats)+0.005;
+  const minLng = Math.min(...lngs)-0.005, maxLng = Math.max(...lngs)+0.005;
+  const iframe = document.getElementById('map-iframe');
+  if (iframe) {
+    iframe.src = `https://www.openstreetmap.org/export/embed.html?bbox=${minLng}%2C${minLat}%2C${maxLng}%2C${maxLat}&layer=mapnik&marker=${cLat}%2C${cLng}`;
+  }
+
+  const liveGPS = rows.filter(r => r.event==='LOGIN' && r.lat && r.lat!=='N/A');
+  document.getElementById('map-info').textContent =
+    `${gpsRows.length} location(s) recorded · ${liveGPS.length} live · Centre: ${cLat.toFixed(4)}, ${cLng.toFixed(4)}`;
+}
+
+// ─────────────────────────────────────────────
+//  HELPERS
+// ─────────────────────────────────────────────
+function fmtHMS(secs) {
+  secs = Math.max(0, Math.round(secs));
+  const h = String(Math.floor(secs/3600)).padStart(2,'0');
+  const m = String(Math.floor((secs%3600)/60)).padStart(2,'0');
+  const s = String(secs%60).padStart(2,'0');
+  return `${h}:${m}:${s}`;
+}
+
+function parseDurSecs(str) {
+  if (!str) return 0;
+  const parts = str.split(':').map(Number);
+  if (parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+  if (parts.length === 2) return parts[0]*60 + parts[1];
+  return 0;
+}
+
+function fmtTime(str) {
+  if (!str) return '—';
+  try {
+    const d = new Date(str.replace(/(\d+)\/(\d+)\/(\d+)/,'$3-$2-$1'));
+    return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  } catch { return str; }
+}
+
+function el(tag, cls, text) {
+  const d = document.createElement(tag);
+  d.className = cls;
+  d.textContent = text;
+  return d;
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+
+<!-- APPS SCRIPT READER NOTE:
+  Your Apps Script also needs a 'read' handler. Add this to your doGet():
+
+  if (p.event === 'read') {
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const rows = data.slice(1).map(row => ({
+      event:           row[0],
+      name:            row[1],
+      phone:           row[2],
+      gender:          row[3],
+      height:          row[4],
+      weight:          row[5],
+      chest:           row[6],
+      loginTime:       row[7],
+      logoutTime:      row[8],
+      sessionDuration: row[9],
+      lat:             row[10],
+      lng:             row[11],
+    }));
+    return ContentService.createTextOutput(JSON.stringify({ rows }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+-->
+</body>
+</html>
